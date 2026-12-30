@@ -15,6 +15,7 @@
   #show { background: #059669; font-weight: bold; font-size: 1.15rem; }
   button:focus-visible, .file:focus-within, input:focus-visible { outline: 3px solid #fbbf24; }
   .file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  #url { flex: 1; min-width: 14rem; font: inherit; padding: .6rem; }
   input[type=number] { width: 5rem; font: inherit; padding: .4rem; }
   #viewer { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: #000; display: none; z-index: 10; }
   #viewer.open { display: block; }
@@ -26,13 +27,18 @@
 </head>
 <body>
 <main>
-  <h1>สไลด์ต้อนรับ</h1>
+  <h1>สไลด์ประชาสัมพันธ์</h1>
   <img id="preview" alt="ตัวอย่างสไลด์">
   <div class="bar">
     <button id="show">Show Slide</button>
     <button id="prev" aria-label="ภาพก่อนหน้า">◀</button>
     <button id="next" aria-label="ภาพถัดไป">▶</button>
     <span id="count"></span>
+  </div>
+  <div class="bar">
+    <input id="url" type="url" placeholder="วางลิงก์รูป https://..." aria-label="ลิงก์รูปภาพ">
+    <button id="add">เพิ่มรูปจากลิงก์</button>
+    <span id="msg" role="status"></span>
   </div>
   <div class="bar">
     <label class="file">เลือกรูปภาพ<input id="files" type="file" accept="image/*" multiple></label>
@@ -45,7 +51,7 @@
 </div>
 <script>
 // ใส่ชื่อไฟล์รูปที่วางไว้โฟลเดอร์เดียวกับไฟล์นี้ หรือลิงก์รูป เช่น ['1.jpg', '2.jpg']
-var IMAGES = ['wc2027.png'];
+var IMAGES = [];
 
     const createDefaultPosterSvg = (title, subtitle, accent) => {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
@@ -60,7 +66,7 @@ var IMAGES = ['wc2027.png'];
         <circle cx="1040" cy="180" r="240" fill="${accent}" opacity="0.12"/>
         <circle cx="220" cy="560" r="280" fill="#10b981" opacity="0.09"/>
         <rect x="64" y="64" width="1152" height="592" rx="32" fill="none" stroke="#34d399" stroke-opacity="0.3" stroke-width="3"/>
-        <text x="120" y="220" fill="#6ee7b7" font-family="Prompt, sans-serif" font-size="34" font-weight="600">อันนี้เป็น</text>
+        <text x="120" y="220" fill="#6ee7b7" font-family="Prompt, sans-serif" font-size="34" font-weight="600">ประกาศและกิจกรรมมัสยิด</text>
         <text x="120" y="340" fill="#ffffff" font-family="Prompt, sans-serif" font-size="76" font-weight="700">${title}</text>
         <text x="120" y="435" fill="#cbd5e1" font-family="Prompt, sans-serif" font-size="36">${subtitle}</text>
         <rect x="120" y="505" width="380" height="64" rx="18" fill="#10b981"/>
@@ -121,6 +127,24 @@ function onFsChange() {
   if (!document.fullscreenElement && !document.webkitFullscreenElement && isOpen()) closeViewer();
 }
 
+function addUrl() {
+  var url = $('url').value.trim();
+  if (!/^https?:\/\//i.test(url)) { $('msg').textContent = 'ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https://'; return; }
+  $('msg').textContent = 'กำลังโหลดรูป...';
+  var test = new Image();
+  test.onload = function () {
+    if (list === DEFAULTS) list = [];
+    list.push(url);
+    index = list.length - 1; render(); restart();
+    $('url').value = '';
+    $('msg').textContent = 'เพิ่มรูปแล้ว';
+  };
+  test.onerror = function () { $('msg').textContent = 'โหลดรูปไม่ได้ ตรวจสอบว่าเป็นลิงก์ตรงไปยังไฟล์รูป'; };
+  test.src = url;
+}
+
+$('add').onclick = addUrl;
+$('url').onkeydown = function (e) { if (e.key === 'Enter') addUrl(); };
 $('show').onclick = openViewer;
 $('viewer').onclick = closeViewer;
 $('viewer').onmousemove = wake;
