@@ -33,6 +33,7 @@
     <button id="show">Show Slide</button>
     <button id="prev" aria-label="ภาพก่อนหน้า">◀</button>
     <button id="next" aria-label="ภาพถัดไป">▶</button>
+    <button id="reload">ล้างแคชรูป</button>
     <span id="count"></span>
   </div>
   <div class="bar">
@@ -77,15 +78,21 @@ var IMAGES = ['https://mharamain.site.je/img/wc2027.jpg'];
 
 var DEFAULTS = [
   createDefaultPosterSvg('ตัวอย่างสไลด์', 'ต้องเลือกรูปภาพเพื่อสไลด์โชว์อย่างสมบูรณ์', '#34d399'),
-  createDefaultPosterSvg('ตัวอย่างสไลด์', 'ต้องเลือกรูปภาพเพื่อสไลด์โชว์อย่างสมบูรณ์', '#fbbf24')
-];
+  createDefaultPosterSvg('ตัวอย่างสไลด์', 'ต้องเลือกรูปภาพเพื่อสไลด์โชว์อย่างสมบูรณ์', '#fbbf24')];
 
 function $(id) { return document.getElementById(id); }
 var list = IMAGES.length ? IMAGES : DEFAULTS;
 var index = 0, timer = null, idleTimer = null, wakeLock = null;
 
+// เติมเลขรุ่นต่อท้ายลิงก์ เพื่อให้เบราว์เซอร์โหลดรูปชื่อเดิมใหม่
+var version = Date.now();
+function fresh(src) {
+  if (/^(data|blob):/i.test(src)) return src;
+  var parts = src.split('#');
+  return parts[0] + (parts[0].indexOf('?') < 0 ? '?' : '&') + 'v=' + version;
+}
 function render() {
-  $('preview').src = $('full').src = list[index];
+  $('preview').src = $('full').src = fresh(list[index]);
   $('count').textContent = (index + 1) + ' / ' + list.length;
 }
 function restart() {
@@ -145,6 +152,11 @@ function addUrl() {
 
 $('add').onclick = addUrl;
 $('url').onkeydown = function (e) { if (e.key === 'Enter') addUrl(); };
+$('reload').onclick = function () {
+  version = Date.now();
+  render(); restart();
+  $('msg').textContent = 'สั่งโหลดรูปใหม่แล้ว';
+};
 $('show').onclick = openViewer;
 $('viewer').onclick = closeViewer;
 $('viewer').onmousemove = wake;
