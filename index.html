@@ -9,11 +9,7 @@
   body { margin: 0; padding: 1rem; background: #06231c; color: #fff; font-family: "Sarabun", "Noto Sans Thai", Tahoma, sans-serif; }
   main { max-width: 56rem; margin: 0 auto; }
   h1 { font-size: 1.3rem; }
-  .stage { overflow: hidden; background: #000; perspective: 1600px; }
-  .stage img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; background: #000; backface-visibility: hidden; }
-  #preview { position: relative; width: 100%; aspect-ratio: 16/9; border-radius: .75rem; }
-  #full { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-  select { font: inherit; padding: .4rem; }
+  #preview { width: 100%; aspect-ratio: 16/9; object-fit: contain; background: #000; border-radius: .75rem; }
   .bar { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-top: .8rem; }
   button, .file { font: inherit; color: #fff; background: #134e3f; border: 1px solid #2f7d68; border-radius: .6rem; padding: .6rem 1rem; cursor: pointer; }
   #show { background: #059669; font-weight: bold; font-size: 1.15rem; }
@@ -23,7 +19,8 @@
   input[type=number] { width: 5rem; font: inherit; padding: .4rem; }
   #viewer { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: #000; display: none; z-index: 10; }
   #viewer.open { display: block; }
-  #close { z-index: 5; position: absolute; top: .75rem; right: .75rem; background: rgba(0,0,0,.6); }
+  #viewer img { width: 100%; height: 100%; object-fit: contain; }
+  #close { position: absolute; top: .75rem; right: .75rem; background: rgba(0,0,0,.6); }
   #viewer.idle { cursor: none; }
   #viewer.idle #close { display: none; }
 </style>
@@ -31,7 +28,7 @@
 <body>
 <main>
   <h1>โปสเตอร์ยินดีต้อนรับ</h1>
-  <div id="preview" class="stage" role="img" aria-label="ตัวอย่างสไลด์"></div>
+  <img id="preview" alt="ตัวอย่างสไลด์">
   <div class="bar">
     <button id="show">Show Slide</button>
     <button id="prev" aria-label="ภาพก่อนหน้า">◀</button>
@@ -45,21 +42,17 @@
     <span id="msg" role="status"></span>
   </div>
   <div class="bar">
-    <label>แบบสไลด์ <select id="effect">
-      <option>Cut</option><option selected>Fade</option><option>Push</option><option>Wipe</option><option>Split</option>
-      <option>Uncover</option><option>Cover</option><option>Zoom</option><option>Cube</option>
-    </select></label>
     <label class="file">เลือกรูปภาพ<input id="files" type="file" accept="image/*" multiple></label>
-    <label>เปลี่ยนภาพทุก <input id="sec" type="number" min="3" max="300" value="3"> วินาที</label>
+    <label>เปลี่ยนภาพทุก <input id="sec" type="number" min="3" max="300" value="9"> วินาที</label>
   </div>
 </main>
 <div id="viewer" role="dialog" aria-label="สไลด์เต็มหน้าจอ" tabindex="-1">
-  <div id="full" class="stage"></div>
+  <img id="full" alt="สไลด์เต็มหน้าจอ">
   <button id="close">✕ ปิด</button>
 </div>
 <script>
 // ใส่ชื่อไฟล์รูปที่วางไว้โฟลเดอร์เดียวกับไฟล์นี้ หรือลิงก์รูป เช่น ['1.jpg', '2.jpg']
-var IMAGES = ['https://mharamain.site.je/img/wc2027.jpg'];
+var IMAGES = ['https://mharamain.site.je/img/wc2027.jpg','https://mharamain.site.je/img/wc2027.png'];
 
     const createDefaultPosterSvg = (title, subtitle, accent) => {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
@@ -86,7 +79,6 @@ var IMAGES = ['https://mharamain.site.je/img/wc2027.jpg'];
 var DEFAULTS = [
   createDefaultPosterSvg('ตัวอย่างสไลด์', 'ต้องเลือกรูปภาพเพื่อสไลด์โชว์อย่างสมบูรณ์', '#34d399'),
   createDefaultPosterSvg('ตัวอย่างสไลด์', 'ต้องเลือกรูปภาพเพื่อสไลด์โชว์อย่างสมบูรณ์', '#fbbf24')];
-];
 
 function $(id) { return document.getElementById(id); }
 var list = IMAGES.length ? IMAGES : DEFAULTS;
@@ -99,48 +91,8 @@ function fresh(src) {
   var parts = src.split('#');
   return parts[0] + (parts[0].indexOf('?') < 0 ? '?' : '&') + 'v=' + version;
 }
-// คืนค่าภาพเคลื่อนไหวของรูปใหม่และรูปเก่า (dir: 1 = ถัดไป, -1 = ย้อนกลับ)
-function frames(effect, dir, width) {
-  var x = function (p) { return { transform: 'translateX(' + p + '%)' }; };
-  var cube = function (a) { var h = width / 2; return { transform: 'translateZ(-' + h + 'px) rotateY(' + a + 'deg) translateZ(' + h + 'px)' }; };
-  var shown = { clipPath: 'inset(0 0 0 0)' };
-  switch (effect) {
-    case 'Fade': return { in: [{ opacity: 0 }, { opacity: 1 }] };
-    case 'Push': return { in: [x(100 * dir), x(0)], out: [x(0), x(-100 * dir)] };
-    case 'Wipe': return { in: [{ clipPath: dir > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }, shown] };
-    case 'Split': return { in: [{ clipPath: 'inset(0 50% 0 50%)' }, shown] };
-    case 'Uncover': return { out: [x(0), x(-100 * dir)], oldOnTop: true };
-    case 'Cover': return { in: [x(100 * dir), x(0)] };
-    case 'Zoom': return { in: [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }] };
-    case 'Cube': return { in: [cube(90 * dir), cube(0)], out: [cube(0), cube(-90 * dir)] };
-  }
-  return null; // Cut
-}
-function paint(stage, src, dir, animate) {
-  var token = stage.token = (stage.token || 0) + 1;
-  var img = new Image();
-  img.alt = '';
-  img.onload = img.onerror = function () {
-    if (token !== stage.token) return;
-    while (stage.children.length > 1) stage.removeChild(stage.firstChild);
-    var old = stage.firstChild;
-    stage.appendChild(img);
-    if (!old) return;
-    var f = animate && img.animate ? frames($('effect').value, dir, stage.clientWidth) : null;
-    var done = function () { if (old.parentNode) stage.removeChild(old); };
-    if (!f) return done();
-    if (f.oldOnTop) old.style.zIndex = 2;
-    var timing = { duration: 900, easing: 'ease-in-out', fill: 'both' };
-    if (f.in) img.animate(f.in, timing);
-    if (f.out) old.animate(f.out, timing);
-    setTimeout(done, timing.duration);
-  };
-  img.src = src;
-}
-function render(dir) {
-  var src = fresh(list[index]);
-  paint($('preview'), src, dir || 1, !isOpen());
-  paint($('full'), src, dir || 1, isOpen());
+function render() {
+  $('preview').src = $('full').src = fresh(list[index]);
   $('count').textContent = (index + 1) + ' / ' + list.length;
 }
 function restart() {
@@ -148,7 +100,7 @@ function restart() {
   clearInterval(timer);
   timer = setInterval(function () { go(1); }, s * 1000);
 }
-function go(step) { index = (index + step + list.length) % list.length; render(step); }
+function go(step) { index = (index + step + list.length) % list.length; render(); }
 function manual(step) { go(step); restart(); }
 
 // กันจอดับระหว่างฉาย (เฉพาะเบราว์เซอร์ที่รองรับ)
